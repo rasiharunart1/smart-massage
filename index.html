@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Neck Massager</title>
+<style>
+:root {
+  --deep:   #0D1B2A;
+  --navy:   #1A2E47;
+  --cyan:   #00D4FF;
+  --cyan2:  #00A8CC;
+  --warm:   #FF6B35;
+  --amber:  #FFAA00;
+  --ok:     #00E096;
+  --danger: #FF4757;
+  --card:   rgba(255,255,255,0.05);
+  --border: rgba(255,255,255,0.09);
+  --text:   #E8F0FE;
+  --muted:  rgba(232,240,254,0.45);
+  --tr:     all 0.25s cubic-bezier(0.4,0,0.2,1);
+}
+
+*,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
+html { scroll-behavior:smooth; }
+
+body {
+  background: var(--deep);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ── ORB ── */
+.orb { position:fixed; border-radius:50%; pointer-events:none; filter:blur(90px); opacity:0.10; z-index:0; }
+.orb-a { width:320px; height:320px; background:var(--cyan); top:-100px; right:-80px; }
+.orb-b { width:260px; height:260px; background:var(--warm); bottom:60px;  left:-80px; }
+
+/* ── SHELL ── */
+.app {
+  width:100%; max-width:420px;
+  min-height:100vh;
+  display:flex; flex-direction:column;
+  background: linear-gradient(160deg, #0D1B2A 0%, #152438 55%, #0D1B2A 100%);
+  position:relative; z-index:1;
+}
+
+/* ── TOPBAR ── */
+.topbar {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:1.25rem 1.5rem 0.5rem;
+}
+.topbar-name { font-size:0.68rem; text-transform:uppercase; letter-spacing:2.5px; color:var(--muted); }
+.pill {
+  display:flex; align-items:center; gap:0.35rem;
+  background:var(--card); border:1px solid var(--border);
+  border-radius:20px; padding:0.28rem 0.65rem; font-size:0.7rem; font-weight:600;
+}
+.dot { width:6px; height:6px; border-radius:50%; background:var(--ok); animation:blink 2.5s infinite; }
+
+/* ── HERO ── */
+.hero {
+  display:flex; flex-direction:column; align-items:center;
+  padding:1.25rem 1.5rem 1.75rem;
+}
+.hero-label { font-size:0.68rem; color:var(--muted); text-transform:uppercase; letter-spacing:2px; margin-bottom:0.4rem; }
+
+/* Power ring */
+.ring-wrap { position:relative; width:154px; height:154px; margin:0.25rem 0 1.5rem; }
+.ring-svg { position:absolute; inset:0; width:100%; height:100%; }
+.ring-track { fill:none; stroke:rgba(255,255,255,0.06); stroke-width:3; }
+.ring-arc {
+  fill:none; stroke:var(--cyan); stroke-width:3; stroke-linecap:round;
+  stroke-dasharray:440; stroke-dashoffset:110;
+  transform:rotate(-90deg); transform-origin:center;
+  transition:stroke 0.4s ease, stroke-dashoffset 0.7s ease;
+}
+.ring-arc.heat { stroke:var(--warm); }
+
+.power-btn {
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  width:100px; height:100px; border-radius:50%;
+  background:radial-gradient(circle at 38% 38%, #1e3550, #0D1B2A);
+  border:2px solid var(--border);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.3rem;
+  cursor:pointer; color:var(--muted); transition:var(--tr);
+}
+.power-btn svg { width:28px; height:28px; stroke:currentColor; fill:none; stroke-width:2; }
+.power-btn span { font-size:0.6rem; letter-spacing:2px; font-weight:700; text-transform:uppercase; }
+.power-btn.on {
+  border-color:var(--cyan); color:var(--cyan);
+  box-shadow:0 0 22px rgba(0,212,255,0.3), 0 0 55px rgba(0,212,255,0.1), inset 0 1px 0 rgba(255,255,255,0.08);
+}
+.power-btn.on::after {
+  content:''; position:absolute; top:-10px; left:-10px; right:-10px; bottom:-10px;
+  border-radius:50%; border:1.5px solid rgba(0,212,255,0.5);
+  animation:pulse-ring 2s infinite;
+}
+
+/* status chips */
+.hero-chips { display:flex; gap:0.6rem; }
+.chip {
+  display:flex; align-items:center; gap:0.35rem;
+  background:var(--card); border:1px solid var(--border);
+  border-radius:20px; padding:0.3rem 0.75rem; font-size:0.72rem;
+}
+.chip-val { font-weight:700; }
+.chip-lbl { color:var(--muted); font-size:0.65rem; }
+
+/* ── PANELS ── */
+.panels { flex:1; display:flex; flex-direction:column; gap:0.85rem; padding:0 1rem 2rem; }
+
+.panel {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:14px; padding:1.25rem 1.25rem 1.1rem;
+  backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  position:relative; overflow:hidden;
+}
+.panel::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.13),transparent);
+}
+
+.panel-head {
+  display:flex; justify-content:space-between; align-items:center; margin-bottom:1.1rem;
+}
+.panel-title {
+  display:flex; align-items:center; gap:0.45rem;
+  font-size:0.68rem; text-transform:uppercase; letter-spacing:1.5px; color:var(--muted);
+}
+.panel-title svg { width:13px; height:13px; stroke:currentColor; fill:none; stroke-width:2; }
+
+/* big number display */
+.big-num { text-align:center; margin-bottom:0.85rem; line-height:1; }
+.big-num strong { font-size:2.6rem; font-weight:200; }
+.big-num sup  { font-size:1rem; color:var(--muted); vertical-align:super; font-weight:400; }
+
+/* shared range */
+input[type=range] {
+  -webkit-appearance:none; width:100%; height:6px;
+  background:rgba(255,255,255,0.07); border-radius:3px; outline:none; cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance:none; width:22px; height:22px; border-radius:50%;
+  cursor:pointer; margin-top:-8px; transition:transform 0.1s;
+}
+input[type=range]::-webkit-slider-thumb:active { transform:scale(1.25); }
+.range-labels { display:flex; justify-content:space-between; margin-top:0.45rem; font-size:0.65rem; color:var(--muted); }
+
+/* speed-specific thumb */
+#speedSlider::-webkit-slider-thumb {
+  background:var(--cyan); box-shadow:0 0 10px rgba(0,212,255,0.55);
+}
+/* heat-specific thumb */
+#heatSlider::-webkit-slider-thumb {
+  background:var(--warm); box-shadow:0 0 10px rgba(255,107,53,0.55);
+}
+
+/* level pills (speed steps) */
+.step-row { display:flex; gap:0.45rem; margin-top:0.9rem; }
+.step-pill {
+  flex:1; padding:0.45rem 0; text-align:center;
+  background:rgba(255,255,255,0.04); border:1px solid var(--border);
+  border-radius:8px; font-size:0.72rem; font-weight:600; color:var(--muted); cursor:pointer; transition:var(--tr);
+}
+.step-pill.active { background:rgba(0,212,255,0.12); border-color:var(--cyan); color:var(--cyan); }
+
+/* heat toggle */
+.toggle-wrap { display:flex; align-items:center; gap:0.5rem; }
+.toggle-lbl { font-size:0.72rem; color:var(--muted); min-width:2rem; text-align:right; }
+.tog {
+  position:relative; width:44px; height:25px;
+  background:rgba(255,255,255,0.09); border-radius:13px; cursor:pointer;
+  transition:background 0.3s; border:1px solid var(--border);
+}
+.tog.on { background:rgba(255,107,53,0.45); border-color:var(--warm); }
+.tog-knob {
+  position:absolute; width:19px; height:19px; border-radius:50%;
+  background:#fff; top:2px; left:2px; transition:transform 0.3s, background 0.3s;
+  box-shadow:0 1px 4px rgba(0,0,0,0.35);
+}
+.tog.on .tog-knob { transform:translateX(19px); background:var(--warm); }
+
+/* heat level pills */
+.heat-lvls { display:grid; grid-template-columns:repeat(3,1fr); gap:0.45rem; margin-top:0.9rem; }
+.hlvl {
+  padding:0.5rem 0; text-align:center;
+  background:rgba(255,255,255,0.04); border:1px solid var(--border);
+  border-radius:8px; cursor:pointer; transition:var(--tr);
+}
+.hlvl .lname { font-size:0.62rem; color:var(--muted); }
+.hlvl .ltemp { font-size:0.85rem; font-weight:700; color:var(--text); margin-top:0.15rem; }
+.hlvl.active { background:rgba(255,107,53,0.12); border-color:var(--warm); }
+.hlvl.active .ltemp { color:var(--warm); }
+
+/* heat progress */
+.heat-prog { margin-top:0.9rem; }
+.heat-bar-wrap { height:4px; background:rgba(255,255,255,0.05); border-radius:2px; overflow:hidden; margin-top:0.35rem; }
+.heat-bar-fill { height:100%; border-radius:2px; width:0%; background:linear-gradient(90deg,var(--amber),var(--warm)); transition:width 0.7s ease; }
+.heat-bar-row { display:flex; justify-content:space-between; font-size:0.62rem; color:var(--muted); margin-top:0.3rem; }
+
+/* ── TIMER ── */
+.timer-clock {
+  font-size:3.2rem; font-weight:200; text-align:center; letter-spacing:3px;
+  font-variant-numeric:tabular-nums; line-height:1; margin:0.25rem 0 0.8rem;
+  background:linear-gradient(135deg, var(--cyan), rgba(232,240,254,0.9));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  transition:opacity 0.3s;
+}
+.timer-clock.paused { opacity:0.45; }
+
+.timer-presets { display:flex; gap:0.45rem; margin-bottom:0.85rem; }
+.tpre {
+  flex:1; padding:0.45rem 0; text-align:center;
+  background:rgba(255,255,255,0.04); border:1px solid var(--border);
+  border-radius:8px; font-size:0.72rem; color:var(--muted); cursor:pointer; transition:var(--tr);
+}
+.tpre.active { background:rgba(0,212,255,0.1); border-color:var(--cyan); color:var(--cyan); }
+
+.timer-btns { display:flex; gap:0.45rem; }
+.tbtn {
+  flex:1; padding:0.6rem 0; border-radius:9px; border:none; cursor:pointer;
+  font-size:0.78rem; font-weight:700; transition:var(--tr);
+}
+.tbtn-start { background:var(--cyan); color:var(--deep); }
+.tbtn-start:hover { background:var(--cyan2); }
+.tbtn-start:disabled { background:rgba(0,212,255,0.2); color:rgba(0,212,255,0.4); cursor:default; }
+.tbtn-pause { background:rgba(255,255,255,0.07); border:1px solid var(--border); color:var(--text); }
+.tbtn-reset  { background:rgba(255,255,255,0.04); border:1px solid var(--border); color:var(--muted); }
+
+/* timer progress ring */
+.timer-ring-wrap { position:relative; width:110px; height:110px; margin:0 auto 0.6rem; }
+.timer-ring-svg { position:absolute; inset:0; width:100%; height:100%; }
+.tring-bg { fill:none; stroke:rgba(255,255,255,0.05); stroke-width:3; }
+.tring-fill {
+  fill:none; stroke:var(--cyan); stroke-width:3; stroke-linecap:round;
+  stroke-dasharray:314; stroke-dashoffset:314;
+  transform:rotate(-90deg); transform-origin:center;
+  transition:stroke-dashoffset 0.9s ease, stroke 0.4s;
+}
+.tring-fill.running { stroke:var(--cyan); }
+.tring-fill.paused  { stroke:var(--amber); }
+.timer-inner {
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  text-align:center;
+}
+.timer-inner .big { font-size:1.35rem; font-weight:300; font-variant-numeric:tabular-nums; }
+.timer-inner .sub { font-size:0.58rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; }
+
+/* ── TOAST ── */
+.toast-wrap { position:fixed; top:1rem; left:50%; transform:translateX(-50%); z-index:200; display:flex; flex-direction:column; gap:0.4rem; pointer-events:none; }
+.toast {
+  background:rgba(20,36,56,0.96); border:1px solid var(--border); color:var(--text);
+  padding:0.55rem 1.2rem; border-radius:30px; font-size:0.78rem;
+  backdrop-filter:blur(14px); box-shadow:0 6px 20px rgba(0,0,0,0.45);
+  display:flex; align-items:center; gap:0.5rem; white-space:nowrap;
+  animation:t-in 0.28s ease;
+}
+.toast.out { animation:t-out 0.28s ease forwards; }
+
+/* ── KEYFRAMES ── */
+@keyframes blink    { 0%,100%{opacity:1} 50%{opacity:0.2} }
+@keyframes pulse-ring { 0%{transform:scale(1);opacity:0.6} 100%{transform:scale(1.45);opacity:0} }
+@keyframes t-in  { from{opacity:0;transform:translateY(-10px)} to{opacity:1;transform:translateY(0)} }
+@keyframes t-out { from{opacity:1;transform:translateY(0)}     to{opacity:0;transform:translateY(-10px)} }
+
+@media(min-width:440px){
+  .app{ border-radius:22px; margin:1.5rem auto; min-height:auto; box-shadow:0 0 60px rgba(0,0,0,0.55); }
+}
+</style>
+</head>
+<body>
+
+<div class="orb orb-a"></div>
+<div class="orb orb-b"></div>
+<div class="toast-wrap" id="toastWrap"></div>
+
+<div class="app">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <span class="topbar-name">Neck Massager</span>
+    <div class="pill"><div class="dot"></div><span id="connLbl">Connected</span></div>
+  </div>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-label">Power</div>
+
+    <div class="ring-wrap">
+      <svg class="ring-svg" viewBox="0 0 154 154">
+        <circle class="ring-track" cx="77" cy="77" r="70"/>
+        <circle class="ring-arc" id="ringArc" cx="77" cy="77" r="70"/>
+      </svg>
+      <button class="power-btn" id="powerBtn">
+        <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18.36 6.64a9 9 0 11-12.73 0M12 2v10"/></svg>
+        <span id="powerLbl">OFF</span>
+      </button>
+    </div>
+
+    <div class="hero-chips">
+      <div class="chip">
+        <span class="chip-val" id="chipSpeed">—</span>
+        <span class="chip-lbl">RPM</span>
+      </div>
+      <div class="chip">
+        <span class="chip-val c-warm" id="chipTemp">—</span>
+        <span class="chip-lbl">°C</span>
+      </div>
+      <div class="chip">
+        <span class="chip-val" id="chipTimer">—</span>
+        <span class="chip-lbl">min</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANELS -->
+  <div class="panels">
+
+    <!-- SPEED -->
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">
+          <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          Kecepatan Dinamo
+        </div>
+        <span style="font-size:0.72rem;font-weight:700;color:var(--cyan);" id="speedBadge">50%</span>
+      </div>
+
+      <div class="big-num">
+        <strong id="speedNum">50</strong><sup>%</sup>
+      </div>
+
+      <input type="range" id="speedSlider" min="0" max="100" value="50" step="5">
+      <div class="range-labels"><span>Pelan</span><span>Sedang</span><span>Kencang</span></div>
+
+      <div class="step-row" id="stepRow">
+        <div class="step-pill" data-v="20"  onclick="setStep(this)">Rendah</div>
+        <div class="step-pill active" data-v="50" onclick="setStep(this)">Sedang</div>
+        <div class="step-pill" data-v="80"  onclick="setStep(this)">Tinggi</div>
+        <div class="step-pill" data-v="100" onclick="setStep(this)">Maks</div>
+      </div>
+    </div>
+
+    <!-- HEAT -->
+    <div class="panel" id="heatPanel">
+      <div class="panel-head">
+        <div class="panel-title">
+          <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/></svg>
+          Suhu Terapi
+        </div>
+        <div class="toggle-wrap">
+          <span class="toggle-lbl" id="heatLbl">OFF</span>
+          <div class="tog" id="heatTog" onclick="toggleHeat()"><div class="tog-knob"></div></div>
+        </div>
+      </div>
+
+      <div class="big-num">
+        <strong id="heatNum" style="color:var(--muted);">32</strong><sup>°C</sup>
+      </div>
+
+      <input type="range" id="heatSlider" min="35" max="50" value="42" step="1" oninput="onHeatSlide(this)" onchange="onHeatChange(this)" disabled>
+      <div class="range-labels"><span>35°C</span><span>42°C</span><span>50°C</span></div>
+
+      <div class="heat-lvls" id="heatLvls">
+        <div class="hlvl" data-t="38" onclick="setHeatLvl(this)">
+          <div class="lname">Low</div><div class="ltemp">38°C</div>
+        </div>
+        <div class="hlvl active" data-t="42" onclick="setHeatLvl(this)">
+          <div class="lname">Medium</div><div class="ltemp">42°C</div>
+        </div>
+        <div class="hlvl" data-t="45" onclick="setHeatLvl(this)">
+          <div class="lname">High</div><div class="ltemp">45°C</div>
+        </div>
+      </div>
+
+      <div class="heat-prog">
+        <div style="display:flex;justify-content:space-between;font-size:0.62rem;color:var(--muted);">
+          <span>Suhu saat ini</span><span id="curTempLbl">32°C</span>
+        </div>
+        <div class="heat-bar-wrap"><div class="heat-bar-fill" id="heatBar"></div></div>
+        <div class="heat-bar-row"><span>Dingin</span><span>Hangat</span><span>Panas</span></div>
+      </div>
+    </div>
+
+    <!-- TIMER -->
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 7v5l3 3"/></svg>
+          Timer Sesi
+        </div>
+        <span style="font-size:0.68rem;color:var(--muted);" id="timerStatusLbl">Tidak aktif</span>
+      </div>
+
+      <!-- Ring + clock -->
+      <div class="timer-ring-wrap">
+        <svg class="timer-ring-svg" viewBox="0 0 110 110">
+          <circle class="tring-bg" cx="55" cy="55" r="50"/>
+          <circle class="tring-fill" id="tringFill" cx="55" cy="55" r="50"/>
+        </svg>
+        <div class="timer-inner">
+          <div class="big" id="tClockInner">10:00</div>
+          <div class="sub" id="tSubInner">durasi</div>
+        </div>
+      </div>
+
+      <div class="timer-presets" id="timerPresets">
+        <div class="tpre active" data-m="10" onclick="setPre(this)">10m</div>
+        <div class="tpre" data-m="15" onclick="setPre(this)">15m</div>
+        <div class="tpre" data-m="20" onclick="setPre(this)">20m</div>
+        <div class="tpre" data-m="30" onclick="setPre(this)">30m</div>
+      </div>
+
+      <div class="timer-btns">
+        <button class="tbtn tbtn-start" id="tStartBtn" onclick="tStart()">▶ Mulai</button>
+        <button class="tbtn tbtn-pause" id="tPauseBtn" onclick="tPause()">⏸</button>
+        <button class="tbtn tbtn-reset"  onclick="tReset()">↺</button>
+      </div>
+    </div>
+
+  </div><!-- /panels -->
+</div><!-- /app -->
+
+<script>
+/* ── STATE ── */
+const S = {
+  on: false,
+  speed: 50,
+  heat: false,
+  targetTemp: 42,
+  curTemp: 32,
+  timerFull: 600,
+  timerSecs: 600,
+  timerRunning: false,
+  timerPaused: false,
+};
+
+let timerIv = null, heatIv = null;
+const CIRC = 2 * Math.PI * 50; // 314
+
+/* ── TOAST ── */
+function toast(msg, icon='ℹ️') {
+  const w = document.getElementById('toastWrap');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
+  w.appendChild(el);
+  setTimeout(() => { el.classList.add('out'); setTimeout(()=>el.remove(), 300); }, 2000);
+}
+
+/* ── ESP32 stub ── */
+function api(ep, p={}) {
+  // const u = new URL('http://192.168.x.x' + ep);
+  // Object.entries(p).forEach(([k,v])=>u.searchParams.set(k,v));
+  // fetch(u).catch(()=>{});
+}
+
+/* ── POWER ── */
+document.getElementById('powerBtn').addEventListener('click', () => {
+  S.on = !S.on;
+  const btn = document.getElementById('powerBtn');
+  const arc = document.getElementById('ringArc');
+
+  btn.classList.toggle('on', S.on);
+  document.getElementById('powerLbl').textContent = S.on ? 'ON' : 'OFF';
+
+  if (S.on) {
+    arc.style.strokeDashoffset = '50';
+    refreshChips();
+    toast('Massager ON', '✅');
+    api('/api/power', {state:1});
+  } else {
+    arc.style.strokeDashoffset = '110';
+    arc.classList.remove('heat');
+    // stop timer if running
+    if (S.timerRunning || S.timerPaused) tReset();
+    // turn off heat sim
+    if (S.heat) { S.heat = false; syncHeatUI(); }
+    refreshChips();
+    toast('Massager OFF', '⛔');
+    api('/api/power', {state:0});
+  }
+});
+
+function refreshChips() {
+  document.getElementById('chipSpeed').textContent = S.on ? S.speed+'%' : '—';
+  document.getElementById('chipTemp').textContent  = (S.on && S.heat) ? S.targetTemp : '—';
+  document.getElementById('chipTimer').textContent = S.timerRunning ? Math.ceil(S.timerSecs/60) : (S.timerFull/60);
+}
+
+/* ── SPEED ── */
+const speedSlider = document.getElementById('speedSlider');
+
+function syncSpeedUI(v) {
+  document.getElementById('speedNum').textContent   = v;
+  document.getElementById('speedBadge').textContent = v+'%';
+  speedSlider.style.background = `linear-gradient(to right,var(--cyan) ${v}%,rgba(255,255,255,0.07) ${v}%)`;
+  refreshChips();
+}
+
+speedSlider.addEventListener('input', e => {
+  S.speed = +e.target.value;
+  syncSpeedUI(S.speed);
+  // deactivate step pills (custom value)
+  document.querySelectorAll('.step-pill').forEach(p => {
+    p.classList.toggle('active', +p.dataset.v === S.speed);
+  });
+});
+speedSlider.addEventListener('change', () => {
+  if (S.on) api('/api/speed', {val:S.speed});
+  toast('Kecepatan: '+S.speed+'%', '⚡');
+});
+
+function setStep(el) {
+  document.querySelectorAll('.step-pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  S.speed = +el.dataset.v;
+  speedSlider.value = S.speed;
+  syncSpeedUI(S.speed);
+  if (S.on) api('/api/speed', {val:S.speed});
+  toast('Kecepatan: '+S.speed+'%', '⚡');
+}
+
+syncSpeedUI(50); // init
+
+/* ── HEAT ── */
+const heatSlider = document.getElementById('heatSlider');
+
+function toggleHeat() {
+  S.heat = !S.heat;
+  syncHeatUI();
+  if (S.heat) {
+    toast('Heater ON — '+S.targetTemp+'°C', '🔥');
+    api('/api/heater', {state:1, temp:S.targetTemp});
+  } else {
+    toast('Heater OFF', '❄️');
+    api('/api/heater', {state:0});
+  }
+  refreshChips();
+}
+
+function syncHeatUI() {
+  const tog  = document.getElementById('heatTog');
+  const lbl  = document.getElementById('heatLbl');
+  const numEl= document.getElementById('heatNum');
+  const arc  = document.getElementById('ringArc');
+
+  tog.classList.toggle('on', S.heat);
+  lbl.textContent = S.heat ? 'ON' : 'OFF';
+  heatSlider.disabled = !S.heat;
+
+  if (S.heat) {
+    numEl.style.color = 'var(--warm)';
+    arc.classList.add('heat');
+    startHeatSim(S.targetTemp);
+  } else {
+    numEl.style.color = 'var(--muted)';
+    arc.classList.remove('heat');
+    startHeatSim(32);
+  }
+}
+
+function onHeatSlide(el) {
+  if (!S.heat) return;
+  S.targetTemp = +el.value;
+  document.getElementById('heatNum').textContent = S.targetTemp;
+  // sync level pills
+  document.querySelectorAll('.hlvl').forEach(b => {
+    b.classList.toggle('active', +b.dataset.t === S.targetTemp);
+  });
+  refreshChips();
+}
+function onHeatChange(el) {
+  if (!S.heat) return;
+  startHeatSim(S.targetTemp);
+  toast('Target suhu: '+S.targetTemp+'°C', '🌡️');
+  api('/api/temp', {target:S.targetTemp});
+}
+
+function setHeatLvl(el) {
+  document.querySelectorAll('.hlvl').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  S.targetTemp = +el.dataset.t;
+  heatSlider.value = S.targetTemp;
+  document.getElementById('heatNum').textContent = S.targetTemp;
+  refreshChips();
+  if (S.heat) {
+    startHeatSim(S.targetTemp);
+    toast('Target suhu: '+S.targetTemp+'°C', '🌡️');
+    api('/api/temp', {target:S.targetTemp});
+  }
+}
+
+function startHeatSim(target) {
+  clearInterval(heatIv);
+  heatIv = setInterval(() => {
+    if (S.curTemp < target) S.curTemp = Math.min(+(S.curTemp+0.5).toFixed(1), target);
+    else if (S.curTemp > target) S.curTemp = Math.max(+(S.curTemp-0.5).toFixed(1), target);
+
+    const disp = Math.round(S.curTemp);
+    document.getElementById('curTempLbl').textContent = disp+'°C';
+    if (!S.heat) document.getElementById('heatNum').textContent = disp;
+
+    // bar: 25°C = 0%, 50°C = 100%
+    const pct = Math.max(0, Math.min(100, ((S.curTemp-25)/25)*100));
+    document.getElementById('heatBar').style.width = pct+'%';
+
+    if (Math.round(S.curTemp) === target) clearInterval(heatIv);
+  }, 400);
+}
+
+/* ── TIMER ── */
+function setPre(el) {
+  if (S.timerRunning) { toast('Stop timer dulu', '⚠️'); return; }
+  document.querySelectorAll('.tpre').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  S.timerFull = +el.dataset.m * 60;
+  S.timerSecs = S.timerFull;
+  S.timerPaused = false;
+  updateTimerUI();
+  refreshChips();
+}
+
+function tStart() {
+  if (!S.on) { toast('Hidupkan massager dulu', '⚠️'); return; }
+  if (S.timerRunning) return;
+  if (S.timerSecs === 0) { S.timerSecs = S.timerFull; }
+  S.timerRunning = true;
+  S.timerPaused  = false;
+  document.getElementById('timerStatusLbl').textContent = 'Berjalan…';
+  document.getElementById('tringFill').classList.add('running');
+  document.getElementById('tringFill').classList.remove('paused');
+
+  timerIv = setInterval(() => {
+    S.timerSecs--;
+    updateTimerUI();
+    refreshChips();
+    if (S.timerSecs <= 0) tFinish();
+  }, 1000);
+}
+
+function tPause() {
+  if (!S.timerRunning) return;
+  clearInterval(timerIv);
+  S.timerRunning = false;
+  S.timerPaused  = true;
+  document.getElementById('timerStatusLbl').textContent = 'Dijeda';
+  document.getElementById('tringFill').classList.remove('running');
+  document.getElementById('tringFill').classList.add('paused');
+  toast('Timer dijeda', '⏸️');
+}
+
+function tReset() {
+  clearInterval(timerIv);
+  S.timerRunning = false;
+  S.timerPaused  = false;
+  S.timerSecs    = S.timerFull;
+  document.getElementById('timerStatusLbl').textContent = 'Tidak aktif';
+  document.getElementById('tringFill').classList.remove('running','paused');
+  updateTimerUI();
+  refreshChips();
+}
+
+function tFinish() {
+  clearInterval(timerIv);
+  S.timerRunning = false;
+  document.getElementById('timerStatusLbl').textContent = 'Selesai ✓';
+  document.getElementById('tringFill').classList.remove('running','paused');
+  toast('Waktu habis — Istirahat yang cukup!', '🎉');
+  // auto off
+  if (S.on) document.getElementById('powerBtn').click();
+  S.timerSecs = S.timerFull;
+  updateTimerUI();
+}
+
+function updateTimerUI() {
+  const m  = Math.floor(S.timerSecs/60).toString().padStart(2,'0');
+  const ss = (S.timerSecs%60).toString().padStart(2,'0');
+  const t  = m+':'+ss;
+  document.getElementById('tClockInner').textContent = t;
+  document.getElementById('tSubInner').textContent   =
+    S.timerRunning ? 'berjalan' : S.timerPaused ? 'dijeda' : 'durasi';
+
+  // ring progress
+  const pct = S.timerFull > 0 ? S.timerSecs / S.timerFull : 1;
+  document.getElementById('tringFill').style.strokeDashoffset = CIRC * (1-pct);
+}
+
+/* ── INIT ── */
+updateTimerUI();
+refreshChips();
+</script>
+</body>
+</html>
